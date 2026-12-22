@@ -1,0 +1,5 @@
+/* No Preflight: preserve the supplied v10 defaults outside this React island. */
+@import "tailwindcss/theme.css" prefix(gf);
+@import "tailwindcss/utilities.css" prefix(gf) source(none);
+@source "../components/ui";
+@source "../components/account-form.tsx";

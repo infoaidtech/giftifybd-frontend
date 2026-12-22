@@ -1,0 +1,3 @@
+/* Keep the supplied v10 geometry. Select the banner before hydration. */
+html:not([data-theme="dark"]) .hero .heroDark,
+html[data-theme="dark"] .hero .heroLight { display: none; }

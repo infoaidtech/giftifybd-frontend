@@ -1,0 +1,67 @@
+/* Approved shared control tokens. Layout tokens remain in the original v10 styles. */
+:root {
+  --radius-field: 10px;
+  --radius-button: 30px;
+  --radius-panel: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --control-height: 46px;
+  --button-height: 48px;
+  --choice-size: 20px;
+  --radius-choice: 4px;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --duration: 180ms;
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --primary: #ab123e;
+  --primary-hover: #881034;
+  --primary-active: #70112e;
+  --on-primary: #ffffff;
+  --secondary: #70515d;
+  --success: #176448;
+  --warning: #805300;
+  --danger: #ae1936;
+  --paper: #fffcfa;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #fff1f4;
+  --field: #ffffff;
+  --readonly: #f5eef0;
+  --disabled: #eee7e9;
+  --text: #321b23;
+  --muted: #705c64;
+  --border: #927681;
+  --separator: #eadfe2;
+  --focus: #34689d;
+  --shadow: 0 5px 18px rgb(50 27 35 / 6%);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #efc36d;
+  --primary-hover: #ffdb94;
+  --primary-active: #dcb15d;
+  --on-primary: #231905;
+  --secondary: #dbc4ce;
+  --success: #88d9b2;
+  --warning: #f4ca7d;
+  --danger: #ff9aab;
+  --paper: #101113;
+  --surface: #1a1b1e;
+  --surface-raised: #222326;
+  --surface-soft: #32291e;
+  --field: #222326;
+  --readonly: #2b2b2e;
+  --disabled: #303034;
+  --text: #faf3e6;
+  --muted: #c4bdb1;
+  --border: #95897a;
+  --separator: #393834;
+  --focus: #ffcf72;
+  --shadow: 0 5px 18px rgb(0 0 0 / 16%);
+}
