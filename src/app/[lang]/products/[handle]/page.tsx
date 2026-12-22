@@ -1,11 +1,11 @@
 import { products, siteUrl } from "@/lib/medusa"
-import reference from "@/lib/catalog-reference.json"
 import { Lang } from "@/lib/types"
 import { notFound } from "next/navigation"
 import DesignPage from "@/components/design-page"
 
 export const revalidate = 60
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const reference = await products()
   return ["en", "bn"].flatMap((lang) =>
     reference.map((p) => ({ lang, handle: p.handle }))
   )
@@ -18,9 +18,11 @@ export async function generateMetadata({
   const { lang, handle } = await params
   const p = (await products()).find((p) => p.handle === handle)
   if (!p) return {}
+  const seo = (p.metadata?.giftify_seo || {}) as Record<string, string>
+  const suffix = lang === "bn" ? "Bn" : ""
   return {
-    title: String(lang === "bn" ? p.metadata?.title_bn || p.title : p.title),
-    description: String(
+    title: seo["title" + suffix] || String(lang === "bn" ? p.metadata?.title_bn || p.title : p.title),
+    description: seo["description" + suffix] || String(
       lang === "bn"
         ? p.metadata?.description_bn || p.description
         : p.description
@@ -29,8 +31,8 @@ export async function generateMetadata({
       canonical: `/${lang}/products/${handle}`,
       languages: { en: `/en/products/${handle}`, bn: `/bn/products/${handle}` },
     },
-    openGraph: { images: [p.thumbnail] },
-    ...(p.metadata?.development_only
+    openGraph: { title: seo["ogTitle" + suffix] || seo["title" + suffix] || p.title, description: seo["ogDescription" + suffix] || seo["description" + suffix] || p.description, images: [seo.shareImage || p.thumbnail] },
+    ...(p.metadata?.development_only || seo.hide === "yes"
       ? { robots: { index: false, follow: false } }
       : {}),
   }

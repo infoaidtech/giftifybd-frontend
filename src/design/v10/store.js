@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+const medusaCatalog=JSON.parse($('#medusa-catalog').textContent);
 const bn=document.documentElement.lang==='bn', t=(en,b)=>bn?b:en;
 const num=n=>n.toLocaleString(bn?'bn-BD':'en-US'), tk=n=>'৳'+num(n);
 const root=bn?'/bn/':'/en/', key=document.body.dataset.page;
@@ -10,7 +11,8 @@ const modal=$('dialog'),panel=$('#panel');
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('giftify-'+k))??d}catch{return d}};
 let bag=[], saved=read('saved',[]).filter(product), area=Number(read('area',0))===1?1:0,qty=1;
 let later=read('later',[]).filter(x=>product(x.id));
-const zones=[t('Dhaka city','ঢাকা শহর'),t('Outside Dhaka','ঢাকার বাইরে')], shipping=[80,150], days=[t('1–2 days','১–২ দিন'),t('3–5 days','৩–৫ দিন')];
+const zones=[t('Dhaka city','ঢাকা শহর'),t('Outside Dhaka','ঢাকার বাইরে')];
+const deliveryEstimate=()=>medusaCart?.shipping_methods?.length?tk(medusaCart.shipping_total):t('Calculated after address','ঠিকানা দেওয়ার পর হিসাব হবে');
 // A storage event is a read, never a reason to write a stale bag back to another tab.
 function refresh(persist=true){
  if(persist)try{for(const [k,v] of Object.entries({saved,area,later}))localStorage.setItem('giftify-'+k,JSON.stringify(v))}catch{}
@@ -18,7 +20,7 @@ function refresh(persist=true){
  $('#saved').hidden=!saved.length; $('#saved').textContent=num(saved.length);
  all('[data-fav]').forEach(e=>e.setAttribute('aria-pressed',saved.includes(e.dataset.fav)));
  all('.area').forEach(e=>e.textContent=zones[area]);
- all('.estimate').forEach(e=>e.textContent=days[area]+' · '+tk(shipping[area]));
+ all('.estimate').forEach(e=>e.textContent=t('Delivery calculated at checkout','চেকআউটে ডেলিভারি খরচ দেখুন'));
  if(key){showTerms();$('#qty').textContent=num(qty);all('[data-qty]').forEach(e=>e.disabled=qty+Number(e.dataset.qty)<1||qty+Number(e.dataset.qty)>10)}
  window.updateAvailability?.();
  updateDeliveryActions();
@@ -39,7 +41,7 @@ function btn(action,label,cls='btn'){return '<button class="'+cls+'" data-do="'+
 const change=t('Change','পরিবর্তন'),priceLabel=t('Price range','দামের সীমা'),any=t('Any','যেকোনো');
 const occasions={birthday:t('Birthday','জন্মদিন'),anniversary:t('Anniversary','বিবাহবার্ষিকী'),wedding:t('Wedding','বিয়ে'),eid:t('Eid','ঈদ')};
 const people={partner:t('Partner','সঙ্গী'),family:t('Family','পরিবার'),friend:t('Friend','বন্ধু')};
-const categories={boxes:t('Gift boxes','গিফট বক্স'),cakes:t('Cakes','কেক'),flowers:t('Flowers','ফুল')};
+const categories=JSON.parse($('#giftify-categories').textContent);
 const prices={budget:t('Under ৳1,000','৳১,০০০-এর কম'),mid:t('৳1,000 to ৳2,000','৳১,০০০ থেকে ৳২,০০০'),high:t('Above ৳2,000','৳২,০০০-এর বেশি')};
 const sorts={low:t('Price, low to high','দাম কম থেকে বেশি'),high:t('Price, high to low','দাম বেশি থেকে কম')};
 function select(k,label,opts,first=any){return '<label>'+label+'<select id="s-'+k+'"><option value="">'+first+'</option>'+Object.entries(opts).map(([id,s])=>'<option value="'+id+'" '+(params.get(k)===id?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'}
@@ -181,16 +183,15 @@ function filters(mode){
  show(finder?t('Find a gift','উপহার খুঁজুন'):t('Filter gifts','ফিল্টার'),keys.map(k=>k==='budget'?priceSlider(true):select(k,labels[k],options[k],k==='sort'?t('Featured','বাছাই করা'):any)).join('')+btn(finder?'match':'apply',t('Show gifts','উপহার দেখুন'))+btn('clear',t('See all gifts','সব উপহার দেখুন'),'text'));
 }
 function areas(back='close'){
- show(t('Delivery area','ডেলিভারি এলাকা'),zones.map((z,k)=>'<button '+(k?'disabled ':'')+'data-zone="'+k+'" data-back="'+back+'" class="choice"><b>'+z+(k===area?' ✓':'')+'</b><span>'+(k?t('Not available yet','এখনও চালু হয়নি'):days[k]+' · '+tk(shipping[k]))+'</span></button>').join('')+'<small>'+t('Sample rates per order. Delivery times are estimates.','প্রতি অর্ডারের নমুনা খরচ ও আনুমানিক সময়।')+'</small>');
+ show(t('Delivery area','ডেলিভারি এলাকা'),zones.map((z,k)=>'<button '+(k?'disabled ':'')+'data-zone="'+k+'" data-back="'+back+'" class="choice"><b>'+z+(k===area?' ✓':'')+'</b><span>'+(k?t('Not available yet','এখনও চালু হয়নি'):deliveryEstimate())+'</span></button>').join('')+'<small>'+t('Delivery services and cost are checked for your address.','আপনার ঠিকানার জন্য ডেলিভারি ও খরচ যাচাই করা হয়।')+'</small>');
 }
 const [palette,details,collections,offers]=JSON.parse($('#extra').textContent), shop=!!$('#sidebar'), home=!!$('.hero');
 const shades=Object.fromEntries(Object.entries(palette).map(([c,v])=>[c,v[Number(bn)]]));
 const choices={},colours=id=>details[id][0], colour=id=>choices[id]||colours(id)[0];
-const asset=(id,c=colour(id))=>'/assets/'+id+(c===colours(id)[1]?'-alt':'');
 const href=(id,c=colour(id))=>root+'products/'+product(id).slug+'/?color='+c;
 const fresh=id=>details[id][5];
 const locality=t('Fresh gifts are available only in Dhaka city.','তাজা উপহার শুধু ঢাকা শহরে পাওয়া যায়।');
-const options={type:{...categories,toys:t('Soft toys','পুতুল'),fashion:t('Fashion & jewellery','পোশাক ও গয়না'),home:t('Homeware','ঘরের জিনিস')},budget:prices,occ:occasions,who:people,color:shades,delivery:{national:t('Ships nationwide','সারা দেশে ডেলিভারি'),dhaka:t('Dhaka city only','শুধু ঢাকা শহর')}};
+const options={type:categories,budget:prices,occ:occasions,who:people,color:shades,delivery:{national:t('Ships nationwide','সারা দেশে ডেলিভারি'),dhaka:t('Dhaka city only','শুধু ঢাকা শহর')}};
 labels.type=t('Category','বিভাগ');labels.color=t('Colour','রং');labels.delivery=t('Delivery','ডেলিভারি');
 const collectionTitles={featured:t('Featured Gifts','বাছাই করা উপহার'),'new-arrivals':t('New Arrivals','নতুন এসেছে'),'best-sellers':t('Best Sellers','সবচেয়ে বেশি বিক্রি')};
 const searchIndex=new Map(products.map(p=>[p.id,giftDiscovery.index(p,palette,details[p.id])]));
@@ -203,29 +204,27 @@ function choose(id,c){
  all('[data-key="'+id+'"]').forEach(el=>{
  el.querySelectorAll('[data-col]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.col===c)));
  if(id===key){
-  $('.colourName').textContent=shades[c];$('#sku').textContent='GB-'+id.toUpperCase()+'-'+c.toUpperCase();
-  all('[data-slide] img').forEach((e,n)=>e.src=asset(id)+(n%2?'-life':'')+'.webp');
+  $('.colourName').textContent=shades[c];const selected=medusaCatalog.find(p=>p.key===id)?.variants.find(v=>v.id===c);$('#sku').textContent=selected?.sku||'';if(selected?.calculated_price)$('.info .price').textContent=tk(selected.calculated_price.calculated_amount);
+  const images=catalogImages(id,c);$('.thumbs').classList.add('managed');$('.thumbs').innerHTML=images.map((url,i)=>'<button data-slide="'+i+'" aria-label="'+t('Image ','ছবি ')+num(i+1)+'"><img src="'+escapeText(url)+'" alt=""></button>').join('')+'<small id="caption"></small>';
   gallery(0); history.replaceState(null,'',href(id,c));
  }else{
-  el.querySelector('a').href=href(id);el.querySelector('img').src=asset(id)+(el.dataset.scene==='1'?'-life':'')+'.webp';
+  el.querySelector('a').href=href(id);el.querySelector('img').src=catalogImage(id,c);const selected=variantFor(id,c);const price=el.querySelector('.nowPrice');if(price&&selected?.calculated_price)price.textContent=tk(selected.calculated_price.calculated_amount);
   el.querySelector('img').alt=product(id).name+' · '+shades[c];
  }
  });
 }
 function gallery(n){
- slide=n;const video=$('video'),pic=$('#heroImg');
- video.pause();video.hidden=n!==3;$('.full').hidden=n===3;
- pic.src=asset(key)+(n===1?'-life':'')+'.webp';
- pic.alt=product(key).name+' · '+shades[colour(key)];
- pic.classList.toggle('detailShot',n===2);
+ const images=catalogImages(key,colour(key));
+ n=Math.max(0,Math.min(n,images.length-1));slide=n;
+ const video=$('video'),pic=$('#heroImg');video.pause();video.hidden=true;$('.full').hidden=false;
+ pic.src=images[n];pic.alt=product(key).name+' · '+shades[colour(key)];pic.classList.remove('detailShot');
  all('[data-slide]').forEach(e=>e.setAttribute('aria-pressed',String(+e.dataset.slide===n)));
- $('#caption').textContent=[t('Front','সামনে'),t('In hand','হাতে ধরা'),t('Detail','কাছ থেকে'),t('Both colours · 0:10','দুই রং · ০:১০')][n];
- if(n===3)video.play().catch(()=>{});
+ $('#caption').textContent=num(n+1)+' / '+num(images.length);
 }
 if(key){
  choose(key,params.get('color'));
  let start;$('.visual').ontouchstart=e=>start=e.touches[0].clientX;
- $('.visual').ontouchend=e=>{let delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>55&&slide!==3)gallery((slide+(delta>0?2:1))%3)};
+ $('.visual').ontouchend=e=>{let delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>55)gallery((slide+(delta>0?catalogImages(key,colour(key)).length-1:1))%catalogImages(key,colour(key)).length)};
  $('#note').oninput=e=>{
   const s=e.target.value;$('#proof').hidden=!s.trim();$('#proof span').textContent=s;$('#chars').textContent=num(s.length)+' / '+num(160);
  };
@@ -344,7 +343,7 @@ function line(x,j,mode){
  const warning=fresh(id)&&(edit||wish||held)?'<small class="zoneNote">'+options.delivery.dhaka+'</small>':'';
  const move=held?(restricted?btn('heldArea',t('Change area','এলাকা বদলান'),'text'):'<button class="text" data-restore="'+j+'">'+t('Move to bag','ব্যাগে ফেরান')+'</button>'):'';
  const wishAction=restricted?btn('wishArea',t('Change area','এলাকা বদলান'),'text'):'<button class="text" data-add="'+id+'">'+t('Add to bag','ব্যাগে রাখুন')+'</button>';
- return '<div class="line"><a aria-label="'+escapeText(p.name)+'" href="'+href(id,c)+'"><img src="'+asset(id,c)+'.webp" alt=""></a><div><b><a href="'+href(id,c)+'">'+escapeText(p.name)+'</a></b><small>'+shades[c]+(wish?'':' · '+tk(unit)+' × '+num(qty))+'</small>'+(note?'<small>“'+escapeText(note)+'”</small>':'')+warning+move+(edit?'<span class="step"><button data-edit="'+j+'" data-delta="-1" aria-label="'+t('Decrease','কমান')+'" '+(qty<=1?'disabled':'')+'>−</button><b>'+num(qty)+'</b><button data-edit="'+j+'" data-delta="1" aria-label="'+t('Increase','বাড়ান')+'" '+(qty>=10?'disabled':'')+'>+</button></span>':'')+(wish?wishAction:'')+'</div><aside>'+tk(unit*(qty||1))+markdown+(edit||wish||held?'<button data-remove="'+j+'" data-mode="'+mode+'">'+t('Remove','সরান')+'</button>':'')+'</aside></div>';
+ return '<div class="line"><a aria-label="'+escapeText(p.name)+'" href="'+href(id,c)+'"><img src="'+escapeText(catalogImage(id,c))+'" alt=""></a><div><b><a href="'+href(id,c)+'">'+escapeText(p.name)+'</a></b><small>'+shades[c]+(wish?'':' · '+tk(unit)+' × '+num(qty))+'</small>'+(note?'<small>“'+escapeText(note)+'”</small>':'')+warning+move+(edit?'<span class="step"><button data-edit="'+j+'" data-delta="-1" aria-label="'+t('Decrease','কমান')+'" '+(qty<=1?'disabled':'')+'>−</button><b>'+num(qty)+'</b><button data-edit="'+j+'" data-delta="1" aria-label="'+t('Increase','বাড়ান')+'" '+(qty>=10?'disabled':'')+'>+</button></span>':'')+(wish?wishAction:'')+'</div><aside>'+tk(unit*(qty||1))+markdown+(edit||wish||held?'<button data-remove="'+j+'" data-mode="'+mode+'">'+t('Remove','সরান')+'</button>':'')+'</aside></div>';
 }
 function wishlist(){
  drawer(t('Saved gifts','পছন্দের উপহার'),'<div>'+(saved.length?saved.map((id,j)=>line({id,color:read('fav-'+id,colour(id))},j,'saved')).join(''):'<p>'+t('Tap a heart to save a gift here.','পছন্দের উপহার রাখতে হার্ট আইকন চাপুন।')+'</p>')+'</div><div class="bottom">'+btn('browse',t('Shop all gifts','সব উপহার দেখুন'))+'</div>','savedDrawer')
@@ -418,7 +417,7 @@ async function checkout(){
  if(issue)return show(t('Check stock','স্টক যাচাই করুন'),'<p>'+escapeText(issue)+'</p>'+btn(direct?'close':'cart',t('Go back','ফিরে যান')));
  if(area)return drawer(t('Delivery area','ডেলিভারি এলাকা'),'<p>'+t('Only Dhaka city delivery is configured. Change your delivery area to continue.','শুধু ঢাকা শহরে ডেলিভারি চালু আছে। এগোতে ডেলিভারি এলাকা বদলান।')+'</p>'+btn('checkoutArea',change));
  const choices=zones.map((z,n)=>`<button type="button" class="choice zoneCard" data-zone="${n}" data-back="editAddress" aria-pressed="${n===area}" ${n?'disabled':''}>
-  <span><b>${z}</b><small>${n?t('Not available yet','এখনও চালু হয়নি'):days[n]}</small></span><b>${tk(shipping[n])}</b></button>`).join('');
+  <span><b>${z}</b><small>${n?t('Not available yet','এখনও চালু হয়নি'):t('Cost checked for your address','ঠিকানা অনুযায়ী খরচ যাচাই হবে')}</small></span><b>${n?'—':deliveryEstimate()}</b></button>`).join('');
  stageView(0,`<h3>${t('Delivery details','ডেলিভারির তথ্য')}</h3>
  <small>${t('Demo only. Use fictional details. No payment or delivery.','শুধু ডেমো। নমুনা তথ্য দিন। টাকা নেওয়া বা উপহার পাঠানো হবে না।')}</small>
  <div class="zoneGrid">${choices}</div>
@@ -456,7 +455,7 @@ function destination(){
  return `<div class="destination"><div class="row"><b>${t('Deliver to','প্রাপকের ঠিকানা')}</b>${btn('editAddress',t('Edit delivery','ঠিকানা বদলান'),'text')}</div>
  <div>${escapeText(draft.recipient)} · ${escapeText(draft.phone)}</div>
  <div>${[draft.street,draft.locality,area?draft.district:zones[0]].map(escapeText).join(', ')}</div>
- <small>${days[area]}${draft.surprise?t(' · Surprise gift',' · সারপ্রাইজ উপহার'):''}</small></div>`;
+ <small>${escapeText(medusaCart?.shipping_methods?.[0]?.name||t('Delivery confirmed at checkout','চেকআউটে ডেলিভারি নিশ্চিত হবে'))}${draft.surprise?t(' · Surprise gift',' · সারপ্রাইজ উপহার'):''}</small></div>`;
 }
 function payment(){
  if(!draft.phone||blocked()||!current.length)return checkout();
@@ -523,7 +522,7 @@ function action(a){
   range.write(v,selectedPrices($('#panel [data-limit="finder"]')));
   return updateCollection(v)
  }
- if(a==='shipping')return show(t('Delivery & returns','ডেলিভারি ও ফেরত'),'<p>'+zones[0]+' · '+days[0]+' · '+tk(shipping[0])+'<br>'+zones[1]+' · '+t('Not available yet','এখনও চালু হয়নি')+'</p><p>'+t('These are sample delivery estimates. Return terms will be confirmed before the shop opens.','এগুলো নমুনা হিসাব। দোকান চালুর আগে পণ্য ফেরতের নিয়ম জানানো হবে।')+'</p>'+btn('location',change));
+ if(a==='shipping')return show(t('Delivery & returns','ডেলিভারি ও ফেরত'),'<p>'+zones[0]+' · '+deliveryEstimate()+'<br>'+zones[1]+' · '+t('Not available yet','এখনও চালু হয়নি')+'</p><p>'+t('Available delivery and the final charge are confirmed for your address at checkout.','চেকআউটে আপনার ঠিকানা অনুযায়ী ডেলিভারি ও চূড়ান্ত খরচ নিশ্চিত হবে।')+'</p>'+btn('location',change));
 }
 document.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button||window.savingTest)return;

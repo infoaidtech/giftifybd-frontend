@@ -1,6 +1,7 @@
 // Medusa is the authority for cart contents, stock checks, totals and orders.
 // The original v10 UI controller handles presentation and preferences only.
-const medusaCatalog=JSON.parse($('#medusa-catalog').textContent);
+function catalogImages(id,c){const p=medusaCatalog.find(p=>p.key===id),lead=p?.variants.find(v=>v.id===c)?.thumbnail||p?.thumbnail;return [lead,...(p?.images||[]).map(i=>i.url).filter(url=>url!==lead)].filter(Boolean)}
+function catalogImage(id,c,index=0){return catalogImages(id,c)[index]||'/assets/raspberry-icon.svg'}
 let medusaCart=null, cartBusy=false, cartState='loading', cartFailure='', checkoutBusy=false, reviewedCart='';
 const variantFor=(id,c)=>{
  const p=medusaCatalog.find(p=>p.key===id);

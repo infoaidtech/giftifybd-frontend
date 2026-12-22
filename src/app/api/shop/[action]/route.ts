@@ -119,6 +119,10 @@ export async function POST(
         "/auth/customer/emailpass",
         post(credentials)
       )
+      const cartId = jar.get("giftify_cart")?.value
+      if (cartId && /^cart_[a-zA-Z0-9]+$/.test(cartId)) {
+        await medusa(`/store/carts/${cartId}/customer`, post({}, { Authorization: `Bearer ${login.token}` }))
+      }
       jar.set("giftify_customer", login.token, cookieOptions)
       return json({ ok: true })
     }
@@ -204,6 +208,7 @@ export async function POST(
         country_code: "bd",
         phone: value(data, "phone", 30),
       }
+      if (token) await medusa(base + "/customer", post({}, auth))
       await medusa(
         base,
         post(

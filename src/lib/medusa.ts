@@ -16,7 +16,7 @@ export async function medusa<T>(
       ...options.headers,
     },
     ...(cacheSeconds
-      ? { next: { revalidate: cacheSeconds } }
+      ? { next: { ...options.next, revalidate: cacheSeconds } }
       : { cache: "no-store" as const }),
     signal: AbortSignal.timeout(20000),
   })
@@ -46,11 +46,16 @@ export async function region() {
 }
 export async function products() {
   const r = await region()
-  const result = await medusa<{ products: Product[] }>(
-    `/store/products?limit=100&region_id=${r.id}&fields=id,handle,title,description,thumbnail,metadata,variants.id,variants.title,variants.manage_inventory,variants.inventory_quantity,*variants.calculated_price`,
-    {},
-    60
-  )
-  return result.products.filter((p) => p.metadata?.giftify === true)
+  const rows: Product[] = []
+  for (let offset = 0; ; offset += 100) {
+    const result = await medusa<{ products: Product[]; count: number }>(
+      `/store/products?limit=100&offset=${offset}&region_id=${r.id}&fields=id,handle,title,description,thumbnail,*images,*categories,metadata,*variants,variants.inventory_quantity,*variants.calculated_price`,
+      { next: { tags: ['giftify-catalog'] } }, 60
+    )
+    rows.push(...result.products)
+    if (rows.length >= result.count || result.products.length < 100) break
+    if (offset >= 10000) throw new Error('Catalog exceeds the supported size')
+  }
+  return rows.filter((p) => p.metadata?.giftify === true)
 }
 export const siteUrl = process.env.STOREFRONT_URL || "http://localhost:3000"

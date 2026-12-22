@@ -1,0 +1,2 @@
+/* Keep the supplied dashboard geometry while containing real account labels. */
+.profile>div{min-width:0}.profile strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

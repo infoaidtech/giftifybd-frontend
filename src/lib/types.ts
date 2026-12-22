@@ -1,7 +1,11 @@
 export type Lang = "en" | "bn"
 export type Variant = {
+  variant_rank?: number
   id: string
   title: string
+  sku?: string
+  thumbnail?: string
+  metadata?: Record<string, unknown>
   inventory_quantity?: number
   manage_inventory?: boolean
   calculated_price?: { calculated_amount: number; currency_code: string }
@@ -12,6 +16,8 @@ export type Product = {
   title: string
   description: string
   thumbnail: string
+  images?: { url: string }[]
+  categories?: { id: string; name: string; metadata?: Record<string, unknown> }[]
   variants: Variant[]
   metadata?: Record<string, unknown>
 }

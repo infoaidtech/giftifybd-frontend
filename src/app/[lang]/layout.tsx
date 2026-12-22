@@ -30,9 +30,9 @@ export default async function RootLayout({
     <html lang={lang === "bn" ? "bn" : "en"} suppressHydrationWarning>
       <head>
         <script id="giftify-theme-init" dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
-        <link rel="stylesheet" href="/v10/style.css" />
-        <link rel="stylesheet" href="/v10/midnight.css" />
-        <link rel="stylesheet" href="/v10/checkout.css" />
+        <link rel="stylesheet" href="/v15/style.css" />
+        <link rel="stylesheet" href="/v15/midnight.css" />
+        <link rel="stylesheet" href="/v15/checkout.css" />
         <link rel="stylesheet" href="/v10/theme-paint.css" />
         <link rel="stylesheet" href="/v10/control-tokens.css" />
         <link rel="stylesheet" href="/v10/controls.css" />
