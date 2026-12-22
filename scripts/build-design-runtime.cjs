@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node CommonJS build utility. */
 // Rebuild the browser controller from the reviewed archive UI and Medusa bridge.
 const fs = require('node:fs')
 const path = require('node:path')
