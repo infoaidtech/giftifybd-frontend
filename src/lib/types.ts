@@ -27,6 +27,8 @@ export type Cart = {
   currency_code: string
   total: number
   subtotal: number
+  item_subtotal?: number
+  shipping_subtotal?: number
   shipping_total: number
   discount_total: number
   tax_total: number

@@ -136,7 +136,9 @@ function loginForm(register){
 }
 stock={};
 for(const p of products)for(const c of colours(p.id)){const v=variantFor(p.id,c);stock[p.id+'.'+c]=v?(v.manage_inventory?v.inventory_quantity||0:999):0}
-window.updateAvailability=renderStock;renderStock();
+// Start only after checkout, stock and Medusa bindings have initialized.
+window.updateAvailability=renderStock;
+refresh(false);applyFilters();renderStock();
 void loadCart().then(()=>{
  const initial=$('#giftify-design').dataset.action;
  if(initial==='saved')wishlist();else if(initial==='cart')cart();else if(initial==='checkout'){current=bag;checkout()}

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-location-assign-relative-destination -- Standalone supplied dashboard uses full document navigation for its server login. */
 import {merchant} from './merchant.js';
-import {DAY,dhakaDay,report,csv} from './dashboard-model.js';
+import {DAY,report,csv,paymentSummary,inventoryLocationLabels} from './dashboard-model.js';
 
 const $=s=>document.querySelector(s), catalog=JSON.parse($('#data').textContent);
 const bn=document.documentElement.lang==='bn',t=(a,b)=>bn?b:a,root=t('/en/','/bn/');
@@ -94,7 +94,7 @@ async function load(_mode='store',keep=false){
   const {items,inventory}=merchantUI.prepare(result);let orders=[],count=0;const target=location.hash.slice(1)||'overview';
   if(target==='orders'){const args=new URLSearchParams(keep?{q:query,start:offset,status:filter,sort}:{});const batch=await get('/api/manage/orders?'+args);orders=batch.orders;count=batch.count}
   else if(['overview','analytics','customers','promotions'].includes(target)){for(let start=0;;){const batch=await get('/api/orders?start='+start);orders.push(...batch.orders);if(!batch.more)break;start+=batch.orders.length;}}
-  if(run!==requestNo)return;source='store';db={orders,items,inventory,promos:promotions.promotions,customers:customers.customers,count,staffLabel:result.staffLabel,store:result.store};
+  if(run!==requestNo)return;source='store';db={orders,items,inventory,promos:promotions.promotions,customers:customers.customers,count,staffLabel:result.staffLabel,store:result.store,locations:result.locations||[]};
   if(keep&&$('#results'))$('#results').innerHTML=results();else route();
  }catch(error){if(run!==requestNo)return;main.innerHTML=empty(esc(error.message))+'<button class="btn" id="retry">'+t('Retry','আবার চেষ্টা করুন')+'</button>';$('#retry').onclick=()=>load('store')}
  finally{if(run===requestNo){loading=false;main.removeAttribute('aria-busy')}}
@@ -165,9 +165,8 @@ function orderTable(rows){
  ])):empty(t('No orders here yet','এখনো অর্ডার নেই'));
 }
 function cashFlow(){
- const today=dhakaDay(Date.now()),events=db.orders.flatMap(o=>o.events||[]).filter(e=>dhakaDay(e.at)>today-days&&dhakaDay(e.at)<=today);
- const sum=s=>events.reduce((n,e)=>n+Math.max(0,e.amount*s),0);
- return source==='sample'?'':`<section class="card cashflow"><h2>${t('Payments','পেমেন্ট')} <small>Asia/Dhaka</small></h2>${pair(t('Captured','সংগৃহীত'),money(sum(1)))}${pair(t('Refunds','ফেরত'),money(sum(-1)))}${pair(t('Net collected','নিট সংগ্রহ'),money(sum(1)-sum(-1)))}</section>`;
+ const totals=paymentSummary(db.orders,days);
+ return source==='sample'?'':`<section class="card cashflow"><h2>${t('Payments','পেমেন্ট')} <small>Asia/Dhaka</small></h2>${pair(t('Captured','সংগৃহীত'),money(totals.captured))}${pair(t('Refunds','ফেরত'),money(totals.refunded))}${pair(t('Net collected','নিট সংগ্রহ'),money(totals.net))}</section>`;
 }
 function overview(){
  const analytics=page==='analytics';
@@ -207,7 +206,7 @@ function filtered(){
 function matches(...parts){return parts.join(' ').toLowerCase().includes(query.toLowerCase().trim())}
 const lists={
  products:[t('Product','পণ্য'),t('Category','ধরন'),t('Variants','ভ্যারিয়েন্ট'),t('Status','অবস্থা'),t('Price','মূল্য')],
- inventory:[t('Item','পণ্য'),'SKU',t('Status','অবস্থা'),t('Dhaka','ঢাকা'),t('Chattogram','চট্টগ্রাম'),t('Reserved','সংরক্ষিত'),t('Available','বিক্রয়যোগ্য')],
+ inventory:[t('Item','পণ্য'),'SKU',t('Status','অবস্থা'),t('Primary location','প্রধান স্থান'),t('Additional location','অতিরিক্ত স্থান'),t('Reserved','সংরক্ষিত'),t('Available','বিক্রয়যোগ্য')],
  customers:[cols.buyer,t('Last order','শেষ অর্ডার'),pages.orders,t('Order value','অর্ডার মূল্য')],
  promotions:[t('Code','কোড'),t('Discount','ছাড়'),t('Status','অবস্থা'),t('Uses','ব্যবহার'),t('Action','কাজ')]
 };
@@ -218,7 +217,7 @@ function listRow(r,i){
  if(manageable()&&page==='products')return [openRow('product',r.id,photo(r)+esc(r.name)),esc(r.category),
  num(r.colors.length),r.status==='draft'?pill(merchantUI.draft):pill(merchantUI.published,'green'),
  (r.price?money(r.price):t('Unset','দাম বাকি'))+(r.variants.some(v=>v.price!==r.price)?' +':''),num(stockFor(r)),`<button class="btn editItem" data-record="${r.id}">${merchantUI.edit}</button>`];
- if(manageable()&&page==='inventory')return [openRow('product',r.product,photo(product(r.product))+esc(r.name)+' · '+esc(r.color)),esc(r.sku),level(r),num(r.available+r.held-r.branch),num(r.branch),num(r.held),num(r.available),money(r.price),`<button class="btn editItem" data-record="${r.product}" data-stock="${esc(r.sku)}">${merchantUI.edit}</button>`];
+ if(manageable()&&page==='inventory'){const locations=inventoryLocationLabels(db.locations,t);return [openRow('product',r.product,photo(product(r.product))+esc(r.name)+' · '+esc(r.color)),esc(r.sku),level(r),locations.hasPrimary?num(r.available+r.held-r.branch):'—',locations.hasAdditional?num(r.branch):'—',num(r.held),num(r.available),money(r.price),`<button class="btn editItem" data-record="${r.product}" data-stock="${esc(r.sku)}">${merchantUI.edit}</button>`]}
 
  const title=`${esc(r.name)}${r.color?' · '+esc(r.color):''}`;
  if(page==='products')return [openRow('product',r.id,photo(r)+title),esc(r.category||'—'),num(r.colors.length),r.status?human(r.status):level({available:stockFor(r)}),money(r.price)];
@@ -229,7 +228,9 @@ function listRow(r,i){
 function results(){
  const rows=filtered(),view=paged()?rows:rows.slice(offset,offset+12),count=paged()?db.count:rows.length;
  if(!rows.length)return empty(t('No matches. Try a different search or filter.','ফলাফল নেই। অন্যভাবে খুঁজুন।'));
- return (page==='orders'?orderTable(view):table(manageable()?[...lists[page],page==='products'?t('Stock','মজুত'):t('Price','দাম'),t('Action','কাজ')]:lists[page],view.map(listRow)))+
+ let headers=lists[page];
+ if(page==='inventory'&&manageable()){const labels=inventoryLocationLabels(db.locations,t);headers=[...lists.inventory.slice(0,3),esc(labels.primary),esc(labels.additional),...lists.inventory.slice(5)]}
+ return (page==='orders'?orderTable(view):table(manageable()?[...headers,page==='products'?t('Stock','মজুত'):t('Price','দাম'),t('Action','কাজ')]:headers,view.map(listRow)))+
  `<div class="pager">${num(offset+1)}–${num(offset+view.length)} / ${num(count)}
  <button class="btn" data-action="previous" ${offset?'':'disabled'}>${t('Previous','আগের')}</button>
  <button class="btn" data-action="next" ${offset+12>=count?'disabled':''}>${t('Next','পরের')}</button></div>`;

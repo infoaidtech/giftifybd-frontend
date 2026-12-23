@@ -292,7 +292,7 @@ function applyFilters(){
  if(!shop)return;
  const group=collectionKey();
  $('.shopTitle h1').textContent=collectionTitles[group]||t('All gifts','সব উপহার');
- $('#rankNote').hidden=group!=='best-sellers';
+ const rankNote=$('#rankNote');if(rankNote)rankNote.hidden=group!=='best-sellers';
  $('#sort option').textContent=group?t('Collection order','সংগ্রহের ক্রম'):t('Featured','বাছাই করা');
  $('.search input').value=params.get('q')||'';
  $('#sort').value=sort||'';
@@ -595,4 +595,3 @@ async function sync(){
  }
 }
 window.addEventListener('pageshow',sync);window.addEventListener('storage',e=>{if(!e.key||['giftify-area','giftify-bag','giftify-saved','giftify-later'].includes(e.key))sync()});
-refresh(false);applyFilters();

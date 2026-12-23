@@ -4,7 +4,7 @@ const couponError=t('This code isn’t valid.','কুপনটি সঠিক 
 const consentError=t('Please agree to the terms to continue.','এগিয়ে যেতে শর্তাবলিতে সম্মতি দিন।');
 function saveBagCoupon(code){bagCoupon=code}
 function loadBagCoupon(){}
-function orderCosts(){return {subtotal:medusaCart?.subtotal||0,discount:medusaCart?.discount_total||0,vat:medusaCart?.tax_total||0,shipping:medusaCart?.shipping_total||0,total:medusaCart?.total||0}}
+function orderCosts(){return cartTotals(medusaCart)}
 function costRows(){
  const o=orderCosts();
  return `<div class="row"><span>${t('Subtotal','পণ্যমূল্য')}</span><span>${tk(o.subtotal)}</span></div>

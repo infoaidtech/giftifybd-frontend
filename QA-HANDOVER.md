@@ -4,6 +4,12 @@ Store: https://stage.giftifybd.com/en
 Dashboard: https://stage.giftifybd.com/dashboard
 Bangla store: https://stage.giftifybd.com/bn
 
+## Latest retest — 23 December 2026
+
+The catalog startup, checkout subtotal, cashflow-event mapping and inventory-location fixes are deployed and rechecked on staging. All eight products and 16 variants match database/API values; home displays four featured cards and shop displays eight with stock. Checkout correctly shows 980 + 80 = 1060 BDT at desktop, tablet and mobile sizes. See [the detailed retest](QA-E2E-FIXES-2026-12-23.md) for the PASS/SKIPPED table, exact coverage and limits.
+
+Payments remain disabled. The user explicitly skipped payment integration and paid-order testing. No successful charge, order confirmation, revenue posting or stock deduction is claimed. Test customer/cart cleanup is complete; prices, inventory, reservations and financial aggregates match the pre-test snapshot. The earlier verified checks below are historical evidence, not a claim that every mutation was repeated in this retest.
+
 ## Verified
 
 | Area | Result and evidence |

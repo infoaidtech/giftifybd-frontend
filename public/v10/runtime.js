@@ -378,7 +378,7 @@ function applyFilters(){
  if(!shop)return;
  const group=collectionKey();
  $('.shopTitle h1').textContent=collectionTitles[group]||t('All gifts','সব উপহার');
- $('#rankNote').hidden=group!=='best-sellers';
+ const rankNote=$('#rankNote');if(rankNote)rankNote.hidden=group!=='best-sellers';
  $('#sort option').textContent=group?t('Collection order','সংগ্রহের ক্রম'):t('Featured','বাছাই করা');
  $('.search input').value=params.get('q')||'';
  $('#sort').value=sort||'';
@@ -681,7 +681,17 @@ async function sync(){
  }
 }
 window.addEventListener('pageshow',sync);window.addEventListener('storage',e=>{if(!e.key||['giftify-area','giftify-bag','giftify-saved','giftify-later'].includes(e.key))sync()});
-refresh(false);applyFilters();
+
+function cartTotals(cart){
+ const items=cart?.items||[];
+ return {
+  subtotal:cart?.item_subtotal??items.reduce((sum,item)=>sum+(item.subtotal??item.quantity*item.unit_price),0),
+  discount:cart?.discount_total||0,
+  vat:cart?.tax_total||0,
+  shipping:cart?.shipping_subtotal??cart?.shipping_total??0,
+  total:cart?.total||0
+ };
+}
 
 // The original drawer markup reads totals only from the current Medusa cart.
 let agreed=false, bagCoupon='', directCoupon='';
@@ -689,7 +699,7 @@ const couponError=t('This code isn’t valid.','কুপনটি সঠিক 
 const consentError=t('Please agree to the terms to continue.','এগিয়ে যেতে শর্তাবলিতে সম্মতি দিন।');
 function saveBagCoupon(code){bagCoupon=code}
 function loadBagCoupon(){}
-function orderCosts(){return {subtotal:medusaCart?.subtotal||0,discount:medusaCart?.discount_total||0,vat:medusaCart?.tax_total||0,shipping:medusaCart?.shipping_total||0,total:medusaCart?.total||0}}
+function orderCosts(){return cartTotals(medusaCart)}
 function costRows(){
  const o=orderCosts();
  return `<div class="row"><span>${t('Subtotal','পণ্যমূল্য')}</span><span>${tk(o.subtotal)}</span></div>
@@ -906,7 +916,9 @@ function loginForm(register){
 }
 stock={};
 for(const p of products)for(const c of colours(p.id)){const v=variantFor(p.id,c);stock[p.id+'.'+c]=v?(v.manage_inventory?v.inventory_quantity||0:999):0}
-window.updateAvailability=renderStock;renderStock();
+// Start only after checkout, stock and Medusa bindings have initialized.
+window.updateAvailability=renderStock;
+refresh(false);applyFilters();renderStock();
 void loadCart().then(()=>{
  const initial=$('#giftify-design').dataset.action;
  if(initial==='saved')wishlist();else if(initial==='cart')cart();else if(initial==='checkout'){current=bag;checkout()}

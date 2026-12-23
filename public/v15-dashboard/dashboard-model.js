@@ -1,5 +1,23 @@
 // Dashboard models use whole BDT and Dhaka calendar days.
 export const DAY=86400000, dhakaDay=date=>Math.floor((Number(date)+6*3600000)/DAY);
+export function paymentSummary(orders,days,now=Date.now()){
+ const today=dhakaDay(now),seen=new Set();let captured=0,refunded=0;
+ for(const order of orders)for(const event of order.events||[]){
+  const day=dhakaDay(event.at),amount=Number(event.amount);
+  if(!Number.isFinite(day)||!Number.isFinite(amount)||day<=today-days||day>today)continue;
+  if(event.id&&seen.has(event.id))continue;
+  if(event.id)seen.add(event.id);
+  if(amount>0)captured+=amount;else refunded-=amount;
+ }
+ return {captured,refunded,net:captured-refunded};
+}
+export function inventoryLocationLabels(locations=[],t=en=>en){
+ const first=locations.find(l=>l.name.toLowerCase().includes('giftify'))||locations[0];
+ const rest=locations.filter(l=>l.id!==first?.id);
+ return {primary:first?.name||t('Primary location (not configured)','প্রধান স্থান (নির্ধারিত নয়)'),
+  additional:rest.length===1?rest[0].name:rest.length?t('Other locations','অন্যান্য স্থান'):t('Additional location (not configured)','অতিরিক্ত স্থান (নির্ধারিত নয়)'),
+  hasPrimary:!!first,hasAdditional:!!rest.length};
+}
 export function report(orders,days,now=Date.now()){
  const last=dhakaDay(now);
  const series=Array.from({length:days*2},(_,i)=>({day:last-2*days+1+i,sales:0,orders:0,units:0,buyers:new Set()}));
